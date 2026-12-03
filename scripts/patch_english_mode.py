@@ -61,8 +61,16 @@ def patch_fonts_lst(lst_path: Path) -> None:
 
 
 def patch_sanim_text_blend(graphics_dir: Path, backup_graphics_dir: Path | None = None) -> int:
-    """Remove 'blend color_add' from text objects in .sanim files so A8 fonts don't render as solid blocks."""
-    pat = re.compile(r'(font\s+"[^"]+")\s*\r?\n[ \t]*blend\s+color_add')
+    """Remove 'blend color_add' from object defaults in .sanim files so A8 fonts don't render as solid blocks."""
+    defaults_pat = re.compile(r"defaults\s*\{[^{}]*\}")
+    blend_pat = re.compile(r"\r?\n[ \t]*blend\s+color_add\b")
+
+    def _strip_object_color_add(match: re.Match[str]) -> str:
+        blk = match.group(0)
+        if 'texture "' in blk:
+            return blk
+        return blend_pat.sub("", blk)
+
     patched = 0
     for sanim_path in graphics_dir.rglob("*.sanim"):
         rel = sanim_path.relative_to(graphics_dir)
@@ -72,8 +80,8 @@ def patch_sanim_text_blend(graphics_dir: Path, backup_graphics_dir: Path | None 
         else:
             raw = sanim_path.read_bytes()
         txt = raw.decode("utf-8", errors="surrogateescape")
-        new_txt, count = pat.subn(r"\1", txt)
-        if count > 0:
+        new_txt = defaults_pat.sub(_strip_object_color_add, txt)
+        if new_txt != txt:
             if backup_path and not backup_path.exists():
                 backup_path.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(sanim_path, backup_path)
