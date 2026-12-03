@@ -7,39 +7,58 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag name (e.g. v1.0.0)"
+        description: "Release tag name (e.g. v1.0.2)"
         required: true
-        default: "v1.0.0"
+        default: "v1.0.2"
 
 permissions:
   contents: write
 
 jobs:
   build-and-release:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
+    env:
+      PYTHON_EMBED_VERSION: "3.12.8"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Determine tag name
         id: meta
+        shell: pwsh
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "tag=${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
-          else
-            echo "tag=${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
-          fi
+          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
+            echo "tag=${{ inputs.tag }}" >> $env:GITHUB_OUTPUT
+          } else {
+            echo "tag=${{ github.ref_name }}" >> $env:GITHUB_OUTPUT
+          }
 
-      - name: Package StarConflict_JP_Patch ZIP
+      - name: Download Windows Embeddable Python
+        shell: pwsh
         run: |
-          TAG="${{ steps.meta.outputs.tag }}"
-          STAGE_DIR="$(mktemp -d)/StarConflict_JP_Patch"
-          mkdir -p "$STAGE_DIR"
-          cp -r install_jp.bat install_jp.ps1 uninstall_jp.bat uninstall_jp.ps1 README.md README.txt scripts translation "$STAGE_DIR/"
-          find "$STAGE_DIR" -name "__pycache__" -type d -exec rm -rf {} +
-          ZIP_PATH="${{ github.workspace }}/StarConflict_JP_Patch_${TAG}.zip"
-          (cd "$(dirname "$STAGE_DIR")" && zip -r "$ZIP_PATH" "StarConflict_JP_Patch")
-          ls -lh "$ZIP_PATH"
+          $url = "https://www.python.org/ftp/python/$env:PYTHON_EMBED_VERSION/python-$env:PYTHON_EMBED_VERSION-embed-amd64.zip"
+          Invoke-WebRequest -Uri $url -OutFile "python-embed.zip"
+          Expand-Archive -Path "python-embed.zip" -DestinationPath "python_embed" -Force
+          Remove-Item "python-embed.zip" -Force
+          & "python_embed\python.exe" -c "import argparse, csv, ctypes, json, pathlib, re, shutil, struct, zlib; print('Bundled Python OK')"
+
+      - name: Package Standalone StarConflict_JP_Patch ZIP
+        shell: pwsh
+        run: |
+          $tag = "${{ steps.meta.outputs.tag }}"
+          $stageRoot = Join-Path $env:RUNNER_TEMP "stage"
+          $stage = Join-Path $stageRoot "StarConflict_JP_Patch"
+          if (Test-Path $stageRoot) { Remove-Item -Recurse -Force $stageRoot }
+          New-Item -ItemType Directory -Path $stage -Force | Out-Null
+
+          Copy-Item install_jp.bat, install_jp.ps1, uninstall_jp.bat, uninstall_jp.ps1, README.md, README.txt $stage
+          Copy-Item scripts, translation $stage -Recurse
+          Copy-Item python_embed (Join-Path $stage "python") -Recurse
+          Get-ChildItem -Path $stage -Recurse -Directory -Filter "__pycache__" | Remove-Item -Recurse -Force
+
+          $zipPath = Join-Path "${{ github.workspace }}" "StarConflict_JP_Patch_$tag.zip"
+          Compress-Archive -Path $stage -DestinationPath $zipPath -Force
+          Get-Item $zipPath | Select-Object Name, Length
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2

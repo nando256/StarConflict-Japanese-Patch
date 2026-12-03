@@ -74,17 +74,34 @@ function Find-StarConflictDir {
 }
 
 function Find-PythonExe {
-    $cmds = @("python3.14", "python3", "python", "py")
+    # 0. 同梱された埋め込み版 Python (スタンドアロン配布ZIP) を最優先
+    $bundledPy = Join-Path $ScriptRoot "python\python.exe"
+    if (Test-Path $bundledPy) {
+        return $bundledPy
+    }
+
+    $cmds = @("python3.14", "python3.13", "python3.12", "python3.11", "python3.10", "python3", "python", "py")
     foreach ($c in $cmds) {
         $found = Get-Command $c -ErrorAction SilentlyContinue
-        if ($found -and $found.Source -notlike "*WindowsApps*") {
-            return $found.Source
+        if ($found) {
+            try {
+                $ver = & $found.Source -c "import sys; print(f'{sys.version_info[0]}.{sys.version_info[1]}')" 2>$null
+                if ($LASTEXITCODE -eq 0 -and $ver -match '^3\.(\d+)$' -and [int]$Matches[1] -ge 10) {
+                    return $found.Source
+                }
+            } catch {}
         }
     }
-    $localPy = Get-ChildItem "$env:USERPROFILE\.local\bin\python*.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
-    if ($localPy) { return $localPy.FullName }
-    $progPy = Get-ChildItem "$env:LOCALAPPDATA\Programs\Python\Python*\python.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
-    if ($progPy) { return $progPy.FullName }
+    $searchDirs = @(
+        "$env:USERPROFILE\.local\bin\python*.exe",
+        "$env:LOCALAPPDATA\Programs\Python\Python*\python.exe",
+        "C:\Program Files\Python3*\python.exe",
+        "C:\Python3*\python.exe"
+    )
+    foreach ($pat in $searchDirs) {
+        $hit = Get-ChildItem $pat -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($hit) { return $hit.FullName }
+    }
     return $null
 }
 

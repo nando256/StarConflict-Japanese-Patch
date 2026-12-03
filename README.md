@@ -7,12 +7,12 @@ Steam版『Star Conflict』用の非公式日本語化パッチ（動的生成�
 - **既存言語を維持**: 英語・中国語など他言語のデータや `fonts_chinese.pak` は変更せず、`-lang JAPANESE` として独立動作します。
 - **日本語フォント動的生成**: Windows 標準フォント（`Yu Gothic UI`）からゲーム専用の `FNT5` / `TFH` / `TFD` フォントパックを生成します。
 - **自動バックアップ & ワンクリック復元**: 適用前に変更対象ファイルを `_jp_mod_backup/` へ退避し、`uninstall_jp.bat` でいつでも元の状態に戻せます。
-- **追加ライブラリ不要**: Python 3.10 以降の標準ライブラリのみで動作します。
+- **完全スタンドアロン**: Release ZIP には実行用の軽量 Python ランタイムが同梱されているため、**Python の事前インストールは不要**です（標準ライブラリのみ使用・追加パッケージ不要）。
 
 ## 動作環境
 - OS: Windows 10 / Windows 11 (64bit)
 - Steam版『Star Conflict』
-- Python 3.10 以降（Windows ストア版または公式インストーラー版）
+- ※ GitHub リポジトリから直接スクリプトを実行する場合のみ Python 3.10 以降が必要です。
 
 ## 導入手順
 1. [Releases](https://github.com/nando256/StarConflict-Japanese-Patch/releases) から最新の ZIP をダウンロードし、任意のフォルダ（または Star Conflict のインストールフォルダ内）に展開します。

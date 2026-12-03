@@ -11,7 +11,7 @@
 ■ 動作環境
 - OS: Windows 10 / Windows 11 (64bit)
 - Steam版『Star Conflict』がインストールされていること
-- Python 3.10 以降がインストールされていること (標準ライブラリのみ使用・追加パッケージ不要)
+- 追加ソフト不要（Release版ZIPには同梱の軽量Pythonランタイムが含まれます）
 - Windows標準日本語フォント (Yu Gothic UI)
 
 ■ 導入手順
