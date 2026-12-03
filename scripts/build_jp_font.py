@@ -283,10 +283,10 @@ def build_japanese_font_pack(
     fnt.extend(struct.pack("<3I", 4, 0, len(chars_utf8)))
     fnt.extend(chars_utf8)
 
-    # hieroglyphic_1 = A8 (bright white on normal UI); jp_font_2 = L8A8 + unk=(0,1036831949,0) (solid light-blue/white on color_add banners)
+    # hieroglyphic_1 = A8 (bright white on normal UI); jp_font_2 = L8A8 + unk=(0,1036831949,0) (for *_outl color_add banners)
     families = [
         ("hieroglyphic_1", [12, 14, 16, 20], 600, (0, 0, 2)),
-        ("jp_font_2", [20], 700, (0, 1036831949, 0)),
+        ("jp_font_2", [14, 16, 20], 700, (0, 1036831949, 0)),
     ]
     fnt.extend(struct.pack("<I", len(families)))
 
