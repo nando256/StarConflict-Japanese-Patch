@@ -57,6 +57,20 @@ def patch_fonts_lst(lst_path: Path) -> None:
         )
 
     text = re.sub(r"\{[^{}]*\}", _rewrite_spec_block, text)
+    # Use hieroglyphic_1 (A8, bright white) everywhere except Medium_outl / Large_outl (jp_font_2 L8A8 for color_add banners)
+    text = text.replace('"hieroglyphic_2"', '"hieroglyphic_1"')
+    for style in ("Medium_outl", "Large_outl"):
+        text = re.sub(
+            rf'("{style}"\s*\r?\n\s*)"hieroglyphic_1"',
+            r'\1"jp_font_2"',
+            text,
+        )
+        text = re.sub(
+            rf'"{style}"\s*\r?\n\s*\{{[^{{}}]*\}}',
+            lambda m: m.group(0).replace('"hieroglyphic_1"', '"jp_font_2"'),
+            text,
+            flags=re.DOTALL,
+        )
     lst_path.write_text(text, encoding="utf-8")
 
 

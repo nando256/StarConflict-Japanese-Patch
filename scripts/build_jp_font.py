@@ -232,11 +232,9 @@ def render_font_size_paged(
             pages_data.append((bytes(alpha_buf), tex_width, tex_height))
             continue
 
-        # Convert A8 alpha_buf -> plain L8A8 (0x0004A201) without outline
-        # L=0, A=0 on background prevents solid rectangles in blend=color_add;
-        # gamma-boosted L/A keeps alpha_blend text bright and crisp.
+        # Convert A8 alpha_buf -> L8A8 (0x0004A201): [L, A] for jp_font_2 (Medium_outl / Large_outl color_add banners)
         lut_l = [0] + [min(255, int(round(255.0 * ((g / 255.0) ** 0.35)))) for g in range(1, 256)]
-        lut_a = [0] + [min(255, int(round(255.0 * ((g / 255.0) ** 0.70)))) for g in range(1, 256)]
+        lut_a = [0] + [min(255, int(round(255.0 * ((g / 255.0) ** 0.60)))) for g in range(1, 256)]
         l8a8 = bytearray(tex_width * tex_height * 2)
         for idx, g in enumerate(alpha_buf):
             if g:
@@ -285,10 +283,10 @@ def build_japanese_font_pack(
     fnt.extend(struct.pack("<3I", 4, 0, len(chars_utf8)))
     fnt.extend(chars_utf8)
 
-    # Use hieroglyphic_1 / hieroglyphic_2 (A8 format, crisp bright white on all UI elements)
+    # hieroglyphic_1 = A8 (bright white on normal UI); jp_font_2 = L8A8 + unk=(0,1036831949,0) (solid light-blue/white on color_add banners)
     families = [
         ("hieroglyphic_1", [12, 14, 16, 20], 600, (0, 0, 2)),
-        ("hieroglyphic_2", [20], 700, (0, 0, 2)),
+        ("jp_font_2", [20], 700, (0, 1036831949, 0)),
     ]
     fnt.extend(struct.pack("<I", len(families)))
 
@@ -308,7 +306,7 @@ def build_japanese_font_pack(
         fnt.extend(struct.pack("<3I", *unk_tuple))
         fnt.extend(struct.pack("<I", len(sizes)))
 
-        use_l8a8 = False
+        use_l8a8 = (fam_name == "jp_font_2")
         for sz in sizes:
             render_sz = sz
             cache_key = (render_sz, weight, use_l8a8)
